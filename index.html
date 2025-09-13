@@ -1,0 +1,391 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pancake Pairing</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --yellow-pancake: #FFFACD;
+            --pink-pancake: #FFD1E0;
+            --bronze-pancake: #E6BC93;
+            --flour-color: #F5F5DC;
+            --main-bg-color: #FFF9E9;
+            --card-size: 100px;
+            --card-spacing: 12px;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--main-bg-color);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            flex-direction: column;
+            min-height: 100vh;
+            margin: 0;
+            padding: 20px;
+            box-sizing: border-box;
+        }
+
+        .container {
+            text-align: center;
+            background-color: #ffffff;
+            padding: 24px;
+            border-radius: 16px;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.1);
+            max-width: 900px;
+            width: 100%;
+        }
+
+        h1 {
+            color: #4A2B1B;
+            margin-bottom: 16px;
+            font-size: 2.5rem;
+            font-weight: 700;
+        }
+        
+        p.subtitle {
+            color: #7B4B2F;
+            margin-bottom: 24px;
+            font-size: 1rem;
+        }
+
+        .game-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: var(--card-spacing);
+            justify-content: center;
+            align-items: center;
+            padding: 10px;
+        }
+        
+        @media (min-width: 600px) {
+            .game-grid {
+                grid-template-columns: repeat(6, 1fr);
+            }
+        }
+
+        .card {
+            width: var(--card-size);
+            height: var(--card-size);
+            perspective: 1000px;
+            cursor: pointer;
+            user-select: none;
+        }
+
+        .card-inner {
+            width: 100%;
+            height: 100%;
+            position: relative;
+            transform-style: preserve-3d;
+            transition: transform 0.6s cubic-bezier(0.4, 0, 0.2, 1);
+            border-radius: 50%;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        }
+
+        .card.flipped .card-inner {
+            transform: rotateY(180deg);
+        }
+
+        .card-face {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            backface-visibility: hidden;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 2rem;
+            border-radius: 50%;
+            border: 2px solid transparent;
+        }
+
+        .card-front {
+            background-color: var(--flour-color);
+            color: #7B4B2F;
+            transform: rotateY(0deg);
+            background-image: repeating-linear-gradient(
+                45deg,
+                rgba(0,0,0,0.05) 0,
+                rgba(0,0,0,0.05) 1px,
+                transparent 1px,
+                transparent 5px
+            );
+        }
+
+        .card-back {
+            transform: rotateY(180deg);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .card-back .topping {
+            font-size: 3rem;
+            margin-bottom: -8px;
+        }
+
+        .card-back .topping-name {
+            font-size: 0.8rem;
+            color: #5C3A21;
+            font-weight: 700;
+        }
+
+        .card[data-color="yellow"] .card-back { background-color: var(--yellow-pancake); }
+        .card[data-color="pink"] .card-back { background-color: var(--pink-pancake); }
+        .card[data-color="bronze"] .card-back { background-color: var(--bronze-pancake); }
+        
+        .card[data-color="yellow"].matched .card-back {
+            box-shadow: 0 0 20px #FFFFE0;
+        }
+        .card[data-color="pink"].matched .card-back {
+            box-shadow: 0 0 20px #FFEBEE;
+        }
+        .card[data-color="bronze"].matched .card-back {
+            box-shadow: 0 0 20px #F0D5BB;
+        }
+
+
+        .status-area {
+            margin-top: 20px;
+            font-size: 1.2rem;
+            font-weight: 700;
+            color: #5C3A21;
+            min-height: 24px;
+        }
+
+        .message-box {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background-color: #fff;
+            padding: 30px;
+            border-radius: 12px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+            z-index: 100;
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            text-align: center;
+        }
+
+        .message-box h3 {
+            margin-top: 0;
+            color: #4A2B1B;
+            font-size: 2rem;
+            margin-bottom: 10px;
+        }
+
+        .message-box p {
+            margin: 0 0 20px;
+            color: #7B4B2F;
+        }
+
+        .message-box.show {
+            display: flex;
+        }
+        
+        .btn-restart {
+            margin-top: 24px;
+            padding: 12px 24px;
+            background-color: #E27D60;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 1rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: background-color 0.3s, transform 0.1s;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        }
+
+        .btn-restart:hover {
+            background-color: #CD6B54;
+            box-shadow: 0 6px 8px rgba(0, 0, 0, 0.15);
+        }
+
+        .btn-restart:active {
+            transform: translateY(1px);
+        }
+
+        /* Mobile adjustments */
+        @media (max-width: 599px) {
+            .card {
+                width: 70px;
+                height: 70px;
+            }
+            h1 {
+                font-size: 1.5rem;
+            }
+            .card-back .topping {
+                font-size: 2rem;
+            }
+            .card-back .topping-name {
+                font-size: 0.6rem;
+            }
+        }
+
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <h1>Pancake Pairing</h1>
+        <p class="subtitle">Match the pancakes by both color and topping!</p>
+        <div class="game-grid"></div>
+        <button class="btn-restart">Restart Game</button>
+    </div>
+
+    <!-- Custom Message Box -->
+    <div id="message-box" class="message-box">
+        <h3 id="message-title"></h3>
+        <p id="message-content"></p>
+        <button onclick="hideMessageBox()" class="btn-restart">OK</button>
+    </div>
+
+    <script>
+        const gameGrid = document.querySelector('.game-grid');
+        const restartBtn = document.querySelector('.btn-restart');
+        const messageBox = document.getElementById('message-box');
+        const messageTitle = document.getElementById('message-title');
+        const messageContent = document.getElementById('message-content');
+        
+        const colors = ['yellow', 'pink', 'bronze'];
+        const toppings = [
+            { name: 'Strawberries', emoji: '🍓' },
+            { name: 'Chocolate', emoji: '🍫' },
+            { name: 'Syrup', emoji: '🍯' },
+            { name: 'Ice Cream', emoji: '🍨' }
+        ];
+
+        let cards = [];
+        let flippedCards = [];
+        let canFlip = true;
+        let matchesFound = 0;
+        const totalPairs = (colors.length * toppings.length);
+
+        // Function to shuffle an array
+        function shuffle(array) {
+            for (let i = array.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [array[i], array[j]] = [array[j], array[i]];
+            }
+            return array;
+        }
+
+        // Function to create a single card element
+        function createCard(color, topping) {
+            const cardElement = document.createElement('div');
+            cardElement.classList.add('card');
+            cardElement.setAttribute('data-color', color);
+            cardElement.setAttribute('data-topping', topping.name);
+
+            const cardInner = document.createElement('div');
+            cardInner.classList.add('card-inner');
+
+            const cardFront = document.createElement('div');
+            cardFront.classList.add('card-face', 'card-front');
+            cardFront.innerHTML = '🥞';
+
+            const cardBack = document.createElement('div');
+            cardBack.classList.add('card-face', 'card-back');
+            cardBack.innerHTML = `<span class="topping">${topping.emoji}</span><span class="topping-name">${topping.name}</span>`;
+
+            cardInner.appendChild(cardFront);
+            cardInner.appendChild(cardBack);
+            cardElement.appendChild(cardInner);
+
+            cardElement.addEventListener('click', () => handleCardClick(cardElement));
+            return cardElement;
+        }
+        
+        // Function to handle a card click
+        function handleCardClick(card) {
+            if (!canFlip || card.classList.contains('flipped') || card.classList.contains('matched')) {
+                return;
+            }
+
+            card.classList.add('flipped');
+            flippedCards.push(card);
+
+            if (flippedCards.length === 2) {
+                canFlip = false;
+                const [card1, card2] = flippedCards;
+                const colorMatch = card1.getAttribute('data-color') === card2.getAttribute('data-color');
+                const toppingMatch = card1.getAttribute('data-topping') === card2.getAttribute('data-topping');
+
+                if (colorMatch && toppingMatch) {
+                    // It's a match!
+                    card1.classList.add('matched');
+                    card2.classList.add('matched');
+                    matchesFound++;
+                    flippedCards = [];
+                    canFlip = true;
+                    
+                    if (matchesFound === totalPairs) {
+                        setTimeout(() => showMessageBox('You Win!', 'You found all the pancake pairs!'), 500);
+                    }
+                } else {
+                    // Not a match, flip them back
+                    setTimeout(() => {
+                        card1.classList.remove('flipped');
+                        card2.classList.remove('flipped');
+                        flippedCards = [];
+                        canFlip = true;
+                    }, 1000);
+                }
+            }
+        }
+        
+        // Function to display a message box
+        function showMessageBox(title, content) {
+            messageTitle.textContent = title;
+            messageContent.textContent = content;
+            messageBox.classList.add('show');
+        }
+
+        // Function to hide the message box
+        function hideMessageBox() {
+            messageBox.classList.remove('show');
+        }
+
+        // Function to set up the game board
+        function initGame() {
+            gameGrid.innerHTML = '';
+            matchesFound = 0;
+            flippedCards = [];
+            canFlip = true;
+
+            const pancakeTypes = [];
+            colors.forEach(color => {
+                toppings.forEach(topping => {
+                    pancakeTypes.push({ color, topping });
+                });
+            });
+
+            // Create two of each pancake type
+            cards = [...pancakeTypes, ...pancakeTypes];
+            cards = shuffle(cards);
+            
+            // Add cards to the grid
+            cards.forEach(cardData => {
+                const card = createCard(cardData.color, cardData.topping);
+                gameGrid.appendChild(card);
+            });
+        }
+        
+        // Event listener for restart button
+        restartBtn.addEventListener('click', initGame);
+
+        // Initialize the game when the page loads
+        window.onload = initGame;
+
+    </script>
+</body>
+</html>
